@@ -121,7 +121,11 @@ public class ESFVariantSupplier {
                                 //try replace json file with direct .ogg
                                 if (Minecraft.getInstance().getResourceManager().getResource(ogg).isPresent()) {
                                     //esf folder sound
+                                    //#if MC >= 26.4
+                                    //$$ var event = new WeighedSoundEvents(null);
+                                    //#else
                                     var event = new WeighedSoundEvents(null, null);
+                                    //#endif
                                     event.addSound(new ESFSound(ogg));
                                     variantSounds.put(suffix, event);
                                     if (log) ESF.log(propertiesPath + " added variant: " + ogg);
@@ -150,7 +154,11 @@ public class ESFVariantSupplier {
                                                Resource jsonResource, Map<Integer, WeighedSoundEvents> soundMap, int suffix) {
         try {
             SoundEventRegistration map = GsonHelper.fromJson(SoundManager.GSON, jsonResource.openAsReader(), SOUND_EVENT_REGISTRATION_TYPE);
+            //#if MC >= 26.4
+            //$$ var weighedSoundEvents = new WeighedSoundEvents(map.getSubtitle());
+            //#else
             var weighedSoundEvents = new WeighedSoundEvents(null, map.getSubtitle());
+            //#endif
             for (Sound sound : map.getSounds()) {
                 var resourceLocation2 = sound.getLocation();
                 Object weighted;
@@ -175,10 +183,14 @@ public class ESFVariantSupplier {
                                 return weighedSoundEvents == null ? 0 : weighedSoundEvents.getWeight();
                             }
 
-                            public @NotNull Sound getSound(RandomSource randomSource) {
+                            public Sound getSound(RandomSource randomSource) {
                                 WeighedSoundEvents weighedSoundEvents = Minecraft.getInstance().getSoundManager().getSoundEvent(resourceLocation2);
                                 if (weighedSoundEvents == null) {
+                                    //#if MC >= 26.4
+                                    //$$ return null; // 26.4 removed EMPTY_SOUND, vanilla returns null here too
+                                    //#else
                                     return SoundManager.EMPTY_SOUND;
+                                    //#endif
                                 } else {
                                     Sound soundx = weighedSoundEvents.getSound(randomSource);
                                     return new Sound(

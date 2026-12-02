@@ -43,8 +43,9 @@ val modVersion = properties["mod_version"].toString()
 base.archivesName.set("entity_sound_features-$modVersion-${project.name}")
 
 
-val manuallyAccessTransform = mcVersion >= 26_00_00 && platform.isNeoForge
+val manuallyAccessTransform = mcVersion >= 26_00_00 && platform.isForgeLike
 val accessWidener = "entity_sound_features_" + when {
+    mcVersion >= 26_04_00 -> 13
     mcVersion >= 26_01_00 -> 12
     mcVersion >= 12106 -> 11
     mcVersion >= 12105 -> 10
@@ -118,7 +119,7 @@ dependencies {
         val etf = "entity_texture_features-${properties["etf_version"]}-${project.name}"
         modImplementation(files(File(rootDir.parent, "Entity_Texture_Features/jars/$etf.jar")))
         val emf = "entity_model_features-${properties["emf_version"]}-${project.name}"
-        modImplementation(files(File(rootDir.parent, "Entity_Model_Features2/jars/$emf.jar")))
+        modImplementation(files(File(rootDir.parent, "Entity_Model_Features/jars/$emf.jar")))
     } else {
         // public modrinth ETF builds
         val etf = "${properties["etf_version"]}-${platform.loaderStr.lowercase()}-${platform.mcVersionStr}"
@@ -132,6 +133,7 @@ dependencies {
     if (platform.isFabric) {
         modImpl(
             "maven.modrinth:modmenu:",
+            26_03_00 to "xckkBHD5",
             26_01_00 to "XIDyVLo7",
             1_21_05 to "R7uVB42W",
             1_21_02 to "PcJvQYqu",
@@ -194,7 +196,10 @@ loom.noServerRunConfigs()
 
 if (platform.isUnobfuscated) {
     tasks.jar {
-        // TODO forge
+        if (platform.isForge) {
+            // architectury loom only adds this during remapJar, which unobfuscated versions skip
+            manifest.attributes("MixinConfigs" to "entity_sound_features.mixins.json")
+        }
     }
 } else {
     tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
@@ -243,7 +248,7 @@ tasks.register<Copy>("buildBulkJars") {
 }
 
 private val versionRangeMap: Map<String, Array<String>> = mapOf(
-    "26.1"   to arrayOf("26.1", "26.1.1", "26.1.2", "26.2"), // ESF doesn't yet need 26.2 specific code
+    "26.1"   to arrayOf("26.1", "26.1.1", "26.1.2", "26.2", "26.3"), // ESF doesn't yet need 26.2 specific code
     "1.21.9" to arrayOf("1.21.9", "1.21.10", "1.21.11"),
     "1.21.6" to arrayOf("1.21.6", "1.21.7", "1.21.8"),
     "1.21.3" to arrayOf("1.21.3", "1.21.2"),
@@ -284,6 +289,8 @@ private fun changelog(): String? {
 }
 
 publishMods {
+    dryRun.set(mcVersion > 26_03_00) //TODO 26.4 release
+
     val changes = changelog()
     if (changes == null) {
         println("No changelog entry found at top, assuming development build")
@@ -333,9 +340,7 @@ publishMods {
 }
 
 
-//region 26.1+ NEOFORGE ACCESS TRANSFORMER GENERATION
-
-//TODO is forge the same? always just relied to architechtury loom for it
+//region 26.1+ NEO/FORGE ACCESS TRANSFORMER GENERATION
 
 val generateAt by tasks.registering {
     val inputAw = rootDir.resolve("src/main/resources/$accessWidener")

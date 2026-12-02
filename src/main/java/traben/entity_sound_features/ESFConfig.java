@@ -70,7 +70,14 @@ public class ESFConfig extends TConfig {
                 }
             });
 
+            //#if MC >= 26.4
+            //$$ BuiltInRegistries.BLOCK_ENTITY_TYPE.stream()
+            //$$         .filter(type -> net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER
+            //$$                 .containsKey(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)))
+            //$$         .forEach((entityType) -> {
+            //#else
             BlockEntityRenderers.PROVIDERS.keySet().forEach((entityType) -> {
+            //#endif
                 String translationKey = ETFApi.getBlockEntityTypeToTranslationKey(entityType);
                 TConfigEntryCategory entityCategory = (new TConfigEntryCategory(translationKey));
                 addEntitySettings(entityCategory, translationKey);

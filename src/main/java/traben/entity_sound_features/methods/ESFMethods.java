@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import traben.entity_model_features.EMFAnimationApi;
 import traben.entity_model_features.models.animation.math.asm.ASMHelper;
@@ -128,12 +127,16 @@ public abstract class ESFMethods {
 
         try {
             world.playSound(Minecraft.getInstance().player, state.blockPos(),
-                    SoundEvent.createFixedRangeEvent(res, Mth.clamp( range, 0, 128)),
+                    SoundEvent.createFixedRangeEvent(res, clamp(range, 0, 128)),
                     emfEntity instanceof Entity entity ? entity.getSoundSource() : SoundSource.BLOCKS,
-                    Mth.clamp( volume, 0, 1), Mth.clamp(pitch, 0.5F, 2.0F));
+                    clamp(volume, 0, 1), clamp(pitch, 0.5F, 2.0F));
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return value < min ? min : Math.min(value, max);
     }
 }

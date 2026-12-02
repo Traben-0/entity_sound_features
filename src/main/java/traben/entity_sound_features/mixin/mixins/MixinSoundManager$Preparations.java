@@ -25,5 +25,19 @@ public abstract class MixinSoundManager$Preparations {
         this.soundCache.putAll(new FileToIdConverter("esf", ".ogg").listMatchingResources(resourceManager));
     }
 
+    //#if MC >= 26.4
+    //$$ @Shadow @org.spongepowered.asm.mixin.Final private Map<net.minecraft.resources.Identifier, net.minecraft.client.sounds.WeighedSoundEvents> registry;
+    //$$
+    //$$ // WeighedSoundEvents no longer knows its own location in 26.4, pass it in after registration
+    //$$ @Inject(method = "handleRegistration", at = @At(value = "TAIL"))
+    //$$ private void esf$setSoundEventLocation(final net.minecraft.resources.Identifier location,
+    //$$                                         final net.minecraft.client.resources.sounds.SoundEventRegistration registration,
+    //$$                                         final CallbackInfo ci) {
+    //$$     if (this.registry.get(location) instanceof traben.entity_sound_features.ESFWeighedSoundEventsHolder holder) {
+    //$$         holder.esf$initLocation(location);
+    //$$     }
+    //$$ }
+    //#endif
+
 
 }

@@ -11,7 +11,7 @@ pluginManagement {
     // We also recommend specifying your desired version here if you're using more than one of the plugins,
     // so you do not have to change the version in multilpe places when updating.
     plugins {
-        val egtVersion = "0.7.0-alpha.5"
+        val egtVersion = "0.7.4"
         id("gg.essential.multi-version.root") version egtVersion
         id("gg.essential.multi-version.api-validation") version egtVersion
     }
@@ -37,7 +37,8 @@ fun MutableList<String>.version(mcVersion: Int, forge: Boolean = true, neoforge:
 }
 
 mutableListOf<String>()
-        .version(26_01_00, forge = false, neoforge = true)
+        .version(26_04_00, forge = false, neoforge = false)
+        .version(26_01_00)
         .version(12109)
         .version(12106)
         .version(12105)
