@@ -119,7 +119,7 @@ dependencies {
         val etf = "entity_texture_features-${properties["etf_version"]}-${project.name}"
         modImplementation(files(File(rootDir.parent, "Entity_Texture_Features/jars/$etf.jar")))
         val emf = "entity_model_features-${properties["emf_version"]}-${project.name}"
-        modImplementation(files(File(rootDir.parent, "Entity_Model_Features/jars/$emf.jar")))
+        modImplementation(files(File(rootDir.parent, "Entity_Model_Features2/jars/$emf.jar")))
     } else {
         // public modrinth ETF builds
         val etf = "${properties["etf_version"]}-${platform.loaderStr.lowercase()}-${platform.mcVersionStr}"
@@ -193,6 +193,24 @@ loom {
 }
 
 loom.noServerRunConfigs()
+
+if (mcVersion >= 26_04_00) {
+    // 26.4 ships LWJGL "3.4.3-mojang", which loom's LWJGL3 upgrade check can't parse (NumberFormatException).
+    // 26.4's LWJGL never needs that upgrade, so disable the processor
+    // TODO remove once loom handles the -mojang suffix
+    (loom as net.fabricmc.loom.LoomGradleExtension).libraryProcessors.set(
+        net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessorManager.DEFAULT_LIBRARY_PROCESSORS.map { factory ->
+            net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessorManager.LibraryProcessorFactory { p, c ->
+                val processor = factory.apply(p, c)
+                if (processor is net.fabricmc.loom.configuration.providers.minecraft.library.processors.LWJGL3UpgradeLibraryProcessor) {
+                    object : net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessor(p, c) {
+                        override fun getApplicationResult() = ApplicationResult.DONT_APPLY
+                    }
+                } else processor
+            }
+        }
+    )
+}
 
 if (platform.isUnobfuscated) {
     tasks.jar {
@@ -289,7 +307,7 @@ private fun changelog(): String? {
 }
 
 publishMods {
-    dryRun.set(mcVersion > 26_03_00) //TODO 26.4 release
+//    dryRun.set(mcVersion > 26_03_00)
 
     val changes = changelog()
     if (changes == null) {
