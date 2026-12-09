@@ -307,7 +307,7 @@ private fun changelog(): String? {
 }
 
 publishMods {
-//    dryRun.set(mcVersion > 26_03_00)
+    dryRun.set(mcVersion < 26_04_00)
 
     val changes = changelog()
     if (changes == null) {
