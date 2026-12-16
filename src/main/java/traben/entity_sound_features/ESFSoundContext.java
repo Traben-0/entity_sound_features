@@ -46,10 +46,36 @@ public class ESFSoundContext {
     public static @Nullable ETFEntityRenderState entitySource = null;
 
     public static void setSource(ETFEntity entity) {
-        entitySource = ETFEntityRenderState.forEntity(entity);
+        entitySource = makeSource(entity);
+    }
+
+    private static ETFEntityRenderState makeSource(ETFEntity entity) {
+        var source = ETFEntityRenderState.forEntity(entity);
         //#if MC >= 12102
-        entitySource.setVanillaState(new EntityRenderState()); // just to be safe
+        source.setVanillaState(new EntityRenderState()); // just to be safe
         //#endif
+        return source;
+    }
+
+    /**
+     * The sound source for a sound whose entity is already known, e.g. an entity bound sound, or null if ESF should
+     * not vary it.
+     */
+    public static @Nullable ETFEntityRenderState sourceForKnownEntity(@Nullable Entity entity,
+            //#if MC >= 26.1
+            //$$ net.minecraft.resources.Identifier sound
+            //#else
+            net.minecraft.resources.ResourceLocation sound
+            //#endif
+    ) {
+        if (sound == null || !shouldCaptureEntity(sound)) return null;
+        if (ESF.config().getConfig().entitySearchMode == ESFConfig.EntitySearchMode.CLIENT) {
+            entity = Minecraft.getInstance().player;
+        }
+        if (entity == null) return null;
+        ETFEntity etfEntity = (ETFEntity) entity;
+        if (!ESF.config().getConfig().isEntityAllowedToModifySounds(etfEntity)) return null;
+        return makeSource(etfEntity);
     }
 
 //    public static void registerVariantSupplier(ESFVariantSupplier supplier) {
@@ -163,9 +189,11 @@ public class ESFSoundContext {
     public static void searchForBlockEntity(Level level, double x, double y, double z) {
         if (level == null || ESF.config().getConfig().entitySearchMode == ESFConfig.EntitySearchMode.CLIENT) return;
 
-        var state = level.getBlockState(new BlockPos((int) x, (int) y, (int) z));
+        // containing() floors, a cast would truncate toward zero and pick the wrong block at negative coordinates
+        var pos = BlockPos.containing(x, y, z);
+        var state = level.getBlockState(pos);
         if (state.hasBlockEntity()) {
-            var blockEntity = level.getBlockEntity(new BlockPos((int) x, (int) y, (int) z));
+            var blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof ETFEntity etfEntity) {
                 if (ESF.config().getConfig().isEntityAllowedToModifySounds(etfEntity)) {
                     setSource(etfEntity);
