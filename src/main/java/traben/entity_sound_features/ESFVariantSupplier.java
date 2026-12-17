@@ -222,12 +222,6 @@ public class ESFVariantSupplier {
         }
     }
 
-
-
-    public void preTestEntity(ETFEntityRenderState entity) {
-        variator.getSuffixForETFEntity(entity);
-    }
-
     public Sound getSoundVariantOrNull() {
         int vary = variator.getSuffixForETFEntity(ESFSoundContext.entitySource);
 

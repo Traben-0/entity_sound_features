@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
+import traben.entity_sound_features.compat.edf.ESFDataSync;
 import traben.entity_texture_features.ETFApi;
 import traben.entity_texture_features.utils.ETFEntity;
 import traben.entity_texture_features.utils.UEntityTypes;
@@ -48,7 +49,11 @@ public class ESFConfig extends TConfig {
                         new TConfigEntryBoolean("entity_sound_features.config.log_setup", "entity_sound_features.config.log_setup.tooltip",
                                 () -> logSoundSetup, value -> logSoundSetup = value, false),
                         new TConfigEntryEnumButton<>("entity_sound_features.config.announce", "entity_sound_features.config.announce.tooltip",
-                                () -> announceCompatibleSounds, value -> announceCompatibleSounds = value, AnnounceMode.NONE),
+                                () -> announceCompatibleSounds, value -> {
+                                    announceCompatibleSounds = value;
+                                    // the ALL modes need the sources of every sound
+                                    ESFDataSync.markDirty();
+                                }, AnnounceMode.NONE),
                        new TConfigEntryEnumSlider<>("entity_sound_features.config.entity_search", "entity_sound_features.config.entity_search.tooltip",
                                 () -> entitySearchMode, value -> entitySearchMode = value, EntitySearchMode.BLOCK)
 

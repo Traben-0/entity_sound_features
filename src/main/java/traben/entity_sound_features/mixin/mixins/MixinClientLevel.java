@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import traben.entity_sound_features.ESF;
 import traben.entity_sound_features.ESFSoundContext;
+import traben.entity_sound_features.compat.edf.ESFDataSync;
 
 import java.util.function.Supplier;
 
@@ -51,20 +52,25 @@ public abstract class MixinClientLevel extends Level {
                                     final SoundSource soundSource, final float g, final float h, final boolean bl,
                                     final long l, final CallbackInfo ci) {
         ESFSoundContext.entitySource = null;
-        //todo consider sound source limiting???
-        if (ESFSoundContext.shouldCaptureEntity(
-                //#if MC >=12102
-                soundEvent.location()
-                //#else
-                //$$ soundEvent.getLocation()
-                //#endif
-        )) {
+        ESFSoundContext.wasServerSourcedEntity = false;
+        //#if MC >= 1.21.2
+        var sound = soundEvent.location();
+        //#else
+        //$$ var sound = soundEvent.getLocation();
+        //#endif
+        // with EDF on the server, the server says which entity played it, for the sounds ESF asked about
+        Entity serverSource = ESFDataSync.getSoundSource(this, l);
+        if (serverSource != null) {
+            ESFSoundContext.entitySource = ESFSoundContext.sourceForKnownEntity(serverSource, sound);
+            ESFSoundContext.wasServerSourcedEntity = true;
+        } else if (ESFSoundContext.shouldCaptureEntity(sound)) {
             ESFSoundContext.searchForEntity(getEntities().getAll(), x, y, z);
-            if(ESFSoundContext.entitySource == null)
+            if (ESFSoundContext.entitySource == null) {
                 ESFSoundContext.searchForBlockEntity(this, x, y, z);
+            }
         }
         if (ESF.config().getConfig().announceCompatibleSounds.all() && ESFSoundContext.entitySource != null) {
-            ESF.log("found entity at " + ESFSoundContext.entitySource.blockPos().toShortString() + ", for sound at " + x + ", " + y + ", " + z);
+            ESF.log((serverSource != null ? "server says entity at " : "found entity at ") + ESFSoundContext.entitySource.blockPos().toShortString() + ", for sound at " + x + ", " + y + ", " + z);
         }
     }
 

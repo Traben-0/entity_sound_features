@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import traben.entity_sound_features.compat.edf.ESFDataSync;
 import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
@@ -18,15 +19,18 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ESFSoundContext {
 
-    private static final List<ESFVariantSupplier> variantSuppliers = new ArrayList<>();
+    //TODO if i ever make an ESF state override, for the ETF states, move this there
+    public static boolean wasServerSourcedEntity = false;
+
     //#if MC >= 26.1
     //$$ private static final Set<net.minecraft.resources.Identifier> announcedSounds = new HashSet<>();
-    //$$ private static final Set<net.minecraft.resources.Identifier> knownESFSounds = new HashSet<>();
+    //$$ private static final Set<net.minecraft.resources.Identifier> knownESFSounds = ConcurrentHashMap.newKeySet();
     //$$ public static void addKnownESFSound(net.minecraft.resources.Identifier sound){
-    //$$     knownESFSounds.add(sound);
+    //$$     if (knownESFSounds.add(sound)) ESFDataSync.markDirty();
     //$$ }
     //$$ public static boolean shouldCaptureEntity(net.minecraft.resources.Identifier sound){
     //$$     if(ESF.config().getConfig().announceCompatibleSounds.all()) return true;
@@ -34,15 +38,26 @@ public class ESFSoundContext {
     //$$ }
     //#else
     private static final Set<net.minecraft.resources.ResourceLocation> announcedSounds = new HashSet<>();
-    private static final Set<net.minecraft.resources.ResourceLocation> knownESFSounds = new HashSet<>();
+    // filled while sounds load, off the main thread
+    private static final Set<net.minecraft.resources.ResourceLocation> knownESFSounds = ConcurrentHashMap.newKeySet();
     public static void addKnownESFSound(net.minecraft.resources.ResourceLocation sound){
-        knownESFSounds.add(sound);
+        if (knownESFSounds.add(sound)) ESFDataSync.markDirty();
     }
     public static boolean shouldCaptureEntity(net.minecraft.resources.ResourceLocation sound){
         if(ESF.config().getConfig().announceCompatibleSounds.all()) return true;
         return knownESFSounds.contains(sound);
     }
     //#endif
+
+    /**
+     * @return the ids of the sound events ESF has properties for, e.g. "minecraft:entity.cow.ambient"
+     */
+    public static Set<String> knownESFSoundIds() {
+        Set<String> ids = new HashSet<>();
+        for (var sound : knownESFSounds) ids.add(sound.toString());
+        return ids;
+    }
+
     public static @Nullable ETFEntityRenderState entitySource = null;
 
     public static void setSource(ETFEntity entity) {
@@ -52,7 +67,7 @@ public class ESFSoundContext {
     private static ETFEntityRenderState makeSource(ETFEntity entity) {
         var source = ETFEntityRenderState.forEntity(entity);
         //#if MC >= 12102
-        source.setVanillaState(new EntityRenderState()); // just to be safe
+        source.setVanillaState(new EntityRenderState()); // just to be safe //todo actually build a real state from the renderer
         //#endif
         return source;
     }
@@ -76,17 +91,6 @@ public class ESFSoundContext {
         ETFEntity etfEntity = (ETFEntity) entity;
         if (!ESF.config().getConfig().isEntityAllowedToModifySounds(etfEntity)) return null;
         return makeSource(etfEntity);
-    }
-
-//    public static void registerVariantSupplier(ESFVariantSupplier supplier) {
-//        if (ESF.config().getConfig().preCheckAllEntities)
-//            variantSuppliers.add(supplier);
-//    }
-
-    public static void preTestEntity(ETFEntityRenderState entity) {
-        for (ESFVariantSupplier variantSupplier : variantSuppliers) {
-            variantSupplier.preTestEntity(entity);
-        }
     }
 
     public static void announceSound(
@@ -113,27 +117,27 @@ public class ESFSoundContext {
     }
 
     private static void announceWithEntity(
-            //#if MC >= 26.1
-            //$$ net.minecraft.resources.Identifier sound,
-            //#else
-            net.minecraft.resources.ResourceLocation sound,
-            //#endif
-                                           boolean wasESF) {
-        String pre;
-        if (wasESF) pre = ("Modifiable sound event with ESF properties: " + sound);
-        else pre = ("Modifiable sound event: " + sound);
-        if (entitySource != null) ESF.log(pre + ", played by: " + entitySource.entityType());
+                                            //#if MC >= 26.1
+                                            //$$ net.minecraft.resources.Identifier sound,
+                                            //#else
+                                            net.minecraft.resources.ResourceLocation sound,
+                                            //#endif
+                                            boolean wasESF) {
+        if (entitySource != null) ESF.log(
+                (wasESF ? "Modifiable sound event with ESF properties: ": "Modifiable sound event: ") + sound +
+                ", Played by: " + entitySource.entityType() +
+                ", Found by: " + (wasServerSourcedEntity ? "Server (EDF)" : "Client (ESF)"));
 
-        if (!wasESF)
-            ESF.log("This sound event can be modified by ESF with a properties file at: assets/" + sound.getNamespace() + "/esf/" + sound.getPath().replaceAll("\\.", "/") + ".properties");
+        if (!wasESF) ESF.log("This sound event can be modified by ESF with a properties file at: assets/" + sound.getNamespace() + "/esf/" + sound.getPath().replaceAll("\\.", "/") + ".properties");
+        wasServerSourcedEntity = false;
     }
 
     public static void resetContext() {
         ESF.log("Resetting sound context");
-        variantSuppliers.clear();
         announcedSounds.clear();
         lastRuleMet.clear();
         lastSuffix.clear();
+        wasServerSourcedEntity = false;
     }
 
     public static final ETFLruCache.UUIDInteger lastRuleMet = new ETFLruCache.UUIDInteger();

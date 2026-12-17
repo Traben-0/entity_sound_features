@@ -1,8 +1,11 @@
-[0.8.3]
-- updated to 26.4
+[??]
+- with Entity Data Features on the server, the server tells ESF which mob played each sound it varies, instead of ESF guessing from the position (wrong mob in crowds, missed moving mobs)
 - entity bound sounds (e.g. sheep shearing) now know the entity that played them, they were never varied before
 - sounds delayed by distance now keep the entity that played them
 - fixed block entity sounds picking the wrong block at negative coordinates
+
+[0.8.3]
+- updated to 26.4
 
 [0.8.2]
 - updated to support EMF 3.3+ and ETF 7.2+
