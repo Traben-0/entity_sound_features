@@ -35,6 +35,9 @@ repositories {
     maven("https://mvnrepository.com/artifact/com.demonwav.mcdev/annotations")
     maven("https://maven.terraformersmc.com/")
     maven("https://oss.sonatype.org/content/repositories/snapshots/")
+
+    // Entity Data Features API
+    mavenLocal()
 }
 
 val mcVersion = platform.mcVersion
@@ -63,6 +66,10 @@ val accessWidener = "entity_sound_features_" + when {
 //}
 
 dependencies {
+    // optional Entity Data Features (EDF) connection, pure Java API shared by every MC version and loader,
+    // only referenced from traben.entity_sound_features.compat.edf.EDFBridge, EDF is never required at runtime
+    compileOnly("traben.entity_data_features:entity_data_features-api:0.1.0")
+
     // If you are depending on a multi-version library following the same scheme as the Essential libraries (that is
     // e.g. `elementa-1.8.9-forge`), you can `toString` `platform` directly to get the respective artifact id.
 //    api("gg.essential:elementa:710")
