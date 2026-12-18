@@ -1,3 +1,5 @@
+[0.8.3]
+- updated to 26.4
 
 [0.8.2]
 - updated to support EMF 3.3+ and ETF 7.2+
