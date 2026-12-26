@@ -92,11 +92,11 @@ dependencies {
 //    implementation(include("gg.essential:vigilance:306")!!)
 
 
-    fun modImpl(modPrefix: String, vararg versions: Pair<Int, String?>): Boolean {
+    fun modCompile(modPrefix: String, vararg versions: Pair<Int, String?>): Boolean {
         for ((versionMC, versionMod) in versions) {
             if (platform.mcVersion >= versionMC) {
                 if (versionMod != null) {
-                    modImplementation("$modPrefix$versionMod") {
+                    modCompileOnly("$modPrefix$versionMod") {
                         exclude("net.fabricmc.fabric-api")
                         isTransitive = true
                     }
@@ -133,7 +133,7 @@ dependencies {
     }
 
     if (platform.isFabric) {
-        modImpl(
+        modCompile(
             "maven.modrinth:modmenu:",
             26_03_00 to "xckkBHD5",
             26_01_00 to "XIDyVLo7",
